@@ -14,7 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var recordItem: NSMenuItem!
     private var usesCmdShift5: Bool?
     private var iconVisible = true
-    private let updater = Updater()
+    /// The App Store updates the App Store build, and its rules do not allow an updater of its own.
+    private let updater: Updater? = Settings.isAppStore ? nil : Updater()
     private var overlay: SelectionOverlay?
     private var recorder: Recorder?
     private var settings = Settings.load()
@@ -28,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Open Recordings Folder", action: #selector(openFolder), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        if updater != nil { menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "") }
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit MiniRec", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) { item.target = self }
@@ -43,8 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             [weak self] _ in self?.applySettings()
         }
 
-        updater.onReady = { [weak self] in if self?.state == .idle { self?.updater.installPending() } }
-        updater.start()
+        updater?.onReady = { [weak self] in if self?.state == .idle { self?.updater?.installPending() } }
+        updater?.start()
     }
 
     // MARK: Flow: idle → selecting → recording → idle
@@ -148,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.image = NSImage(systemSymbolName: "record.circle", accessibilityDescription: "MiniRec")
         statusItem.button?.title = ""
         statusItem.button?.contentTintColor = nil
-        if updater.pending != nil { updater.installPending() }
+        if updater?.pending != nil { updater?.installPending() }
     }
 
     private func applySettings() {
@@ -182,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         recordItem.keyEquivalent = use5 ? "5" : "7"
     }
 
-    @objc private func checkForUpdates() { updater.check(userInitiated: true) }
+    @objc private func checkForUpdates() { updater?.check(userInitiated: true) }
 
     /// While recording, a click on the menu bar icon stops the recording.
     private func showRecording() {
@@ -228,7 +229,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openSettings() {
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView { [weak self] in self?.checkForUpdates() }))
+            let checkForUpdates: (() -> Void)? = updater == nil ? nil : { [weak self] in self?.checkForUpdates() }
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(checkForUpdates: checkForUpdates)))
             window.title = "MiniRec Settings"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false

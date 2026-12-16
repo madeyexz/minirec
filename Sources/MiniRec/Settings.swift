@@ -38,13 +38,31 @@ struct Settings {
             systemAudio: d.bool(forKey: "systemAudio"),
             microphoneID: d.string(forKey: "microphoneID") ?? "",
             showCursor: d.bool(forKey: "showCursor"),
-            useCmdShift5: d.bool(forKey: "useCmdShift5"),
+            useCmdShift5: !isAppStore && d.bool(forKey: "useCmdShift5"),
             hideMenuBarIcon: d.bool(forKey: "hideMenuBarIcon")
         )
     }
 
-    static let defaultFolder = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("MiniRec", isDirectory: true)
+    /// The App Store build (`-DAPP_STORE`) runs in the App Sandbox. The App Store updates it, and the
+    /// sandbox does not let it change the macOS ⇧⌘5 shortcut.
+    #if APP_STORE
+    static let isAppStore = true
+    #else
+    static let isAppStore = false
+    #endif
+
+    /// The user's home folder. In the App Sandbox, NSHomeDirectory() is the app's container instead.
+    static let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
+
+    static let defaultFolder = URL(fileURLWithPath: home, isDirectory: true)
+        .appendingPathComponent("Movies/MiniRec", isDirectory: true)
+
+    static func displayPath(_ path: String) -> String {
+        path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
+    }
+
+    /// The chosen folder, opened through its security-scoped bookmark once per run.
+    private static var openedFolder: (bookmark: Data, url: URL)?
 
     /// Where recordings are saved: the chosen folder in Folder mode, else ~/Movies/MiniRec.
     static var saveFolder: URL {
@@ -52,6 +70,16 @@ struct Settings {
         let d = UserDefaults.standard
         guard d.string(forKey: "destination") == Destination.folder.rawValue,
               let path = d.string(forKey: "folderPath"), !path.isEmpty else { return defaultFolder }
+        // The App Sandbox allows a folder the user chose only through the bookmark saved with it.
+        if let bookmark = d.data(forKey: "folderBookmark") {
+            if let openedFolder, openedFolder.bookmark == bookmark { return openedFolder.url }
+            var stale = false
+            if let url = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, bookmarkDataIsStale: &stale) {
+                _ = url.startAccessingSecurityScopedResource()
+                openedFolder = (bookmark, url)
+                return url
+            }
+        }
         return URL(fileURLWithPath: path, isDirectory: true)
     }
 
@@ -63,8 +91,8 @@ struct Settings {
 }
 
 struct SettingsView: View {
-    /// Settings must offer this too, because the menu bar icon can be hidden.
-    let checkForUpdates: () -> Void
+    /// Settings must offer this too, because the menu bar icon can be hidden. Nil in the App Store build.
+    let checkForUpdates: (() -> Void)?
     @AppStorage("format") private var format = Settings.Format.mp4.rawValue
     @AppStorage("destination") private var destination = Settings.Destination.clipboard.rawValue
     @AppStorage("folderPath") private var folderPath = ""
@@ -82,10 +110,12 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Toggle(isOn: $useCmdShift5) {
-                Text("Record with ⇧⌘5")
-                Text(useCmdShift5 ? "The macOS screenshot toolbar shortcut is off."
-                                  : "Replaces the macOS screenshot toolbar shortcut. Otherwise ⇧⌘7.")
+            if !Settings.isAppStore {
+                Toggle(isOn: $useCmdShift5) {
+                    Text("Record with ⇧⌘5")
+                    Text(useCmdShift5 ? "The macOS screenshot toolbar shortcut is off."
+                                      : "Replaces the macOS screenshot toolbar shortcut. Otherwise ⇧⌘7.")
+                }
             }
             Picker("Export", selection: $format) {
                 Text("MP4 video").tag(Settings.Format.mp4.rawValue)
@@ -100,8 +130,7 @@ struct SettingsView: View {
                     Button("Choose…", action: chooseFolder)
                 } label: {
                     Text("Folder")
-                    Text((folderPath.isEmpty ? Settings.defaultFolder.path : folderPath)
-                        .replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                    Text(Settings.displayPath(folderPath.isEmpty ? Settings.defaultFolder.path : folderPath))
                         .lineLimit(1).truncationMode(.middle)
                 }
             }
@@ -137,11 +166,15 @@ struct SettingsView: View {
                 ForEach(microphones, id: \.uniqueID) { Text($0.localizedName).tag($0.uniqueID) }
             }
             Section {
-                LabeledContent {
-                    Button("Check for Updates", action: checkForUpdates)
-                } label: {
-                    Text("MiniRec \(Updater.currentVersion)")
-                    Text("Updates install by themselves when MiniRec is not recording.")
+                if let checkForUpdates {
+                    LabeledContent {
+                        Button("Check for Updates", action: checkForUpdates)
+                    } label: {
+                        Text("MiniRec \(Updater.currentVersion)")
+                        Text("Updates install by themselves when MiniRec is not recording.")
+                    }
+                } else {
+                    LabeledContent("MiniRec \(Updater.currentVersion)") {}
                 }
             }
         }
@@ -157,6 +190,8 @@ struct SettingsView: View {
         panel.canCreateDirectories = true
         panel.prompt = "Choose"
         panel.directoryURL = Settings.saveFolder
-        if panel.runModal() == .OK, let url = panel.url { folderPath = url.path }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        UserDefaults.standard.set(try? url.bookmarkData(options: .withSecurityScope), forKey: "folderBookmark")
+        folderPath = url.path
     }
 }

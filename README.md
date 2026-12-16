@@ -85,6 +85,7 @@ Sources/MiniRec/Shortcut.swift          global hot key, macOS ⇧⌘5 on/off
 Sources/MiniRec/Updater.swift           GitHub Releases updater with a signature check
 scripts/build-app.sh                    builds, signs, and notarizes MiniRec.app and MiniRec.zip (for updates)
 scripts/make-dmg.sh                     builds, signs, and notarizes MiniRec.dmg (for downloads)
+scripts/build-app-store.sh              builds the sandboxed Mac App Store package, MiniRec.pkg
 .github/workflows/release.yml           publishes a release when a vX.Y.Z tag is pushed
 ```
 
@@ -98,6 +99,8 @@ cp -R build/MiniRec.app /Applications/ && open /Applications/MiniRec.app
 Without `SIGN_IDENTITY`, the build is signed ad hoc: macOS asks for permission again after each build, and auto update is off.
 
 **Release:** `git tag vX.Y.Z && git push origin vX.Y.Z`. GitHub Actions builds the app with that version, signs it with Developer ID, notarizes it, and publishes `MiniRec.dmg` and `MiniRec.zip`. It needs the repository secrets `DEVELOPER_ID_P12_BASE64`, `DEVELOPER_ID_P12_PASSWORD`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_P8`. Installed copies update only to builds that the same Apple developer team signed.
+
+**Mac App Store:** `VERSION=X.Y.Z PROFILE=MiniRec_AppStore.provisionprofile UPLOAD=1 ./scripts/build-app-store.sh` builds a sandboxed copy with `-DAPP_STORE` and uploads it to App Store Connect. That copy has no updater, because the App Store updates it, and no ⇧⌘5 setting, because the sandbox does not let it change macOS shortcuts. It needs the Apple Distribution and Mac Installer Distribution certificates of team S6DSG73W3P in the keychain.
 
 ## License
 

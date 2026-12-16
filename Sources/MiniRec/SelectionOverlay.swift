@@ -89,8 +89,8 @@ private final class SelectionView: NSView {
         formatControl.action = #selector(setFormat)
 
         destinationControl.selectedSegment = settings.destination == .folder ? 1 : 0
-        let folder = (UserDefaults.standard.string(forKey: "folderPath").flatMap { $0.isEmpty ? nil : $0 }
-            ?? Settings.defaultFolder.path).replacingOccurrences(of: NSHomeDirectory(), with: "~")
+        let folder = Settings.displayPath(UserDefaults.standard.string(forKey: "folderPath").flatMap { $0.isEmpty ? nil : $0 }
+            ?? Settings.defaultFolder.path)
         destinationControl.toolTip = "Copy to the clipboard, or save in \(folder)"
         destinationControl.target = self
         destinationControl.action = #selector(setDestination)
