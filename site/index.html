@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MiniRec: minimal screen clips to share</title>
-<meta name="description" content="A minimal Mac screen recorder with one job: record a quick clip and put it on your clipboard. Paste it to your AI agent, a teammate, or a bug report.">
-<meta property="og:title" content="MiniRec: minimal screen clips to share">
-<meta property="og:description" content="Press ⇧⌘7, drag an area, record. The clip is on your clipboard.">
-<meta property="og:image" content="https://minirec.rippling.computer/img/shot-1.webp">
+<title>MiniRec: record your screen and voice on Mac</title>
+<meta name="description" content="Show a bug and explain what you expected. MiniRec puts your screen recording and voice in one MP4, ready to paste into a chat with your agent or team.">
+<meta property="og:title" content="MiniRec: record your screen and voice on Mac">
+<meta property="og:description" content="Point out the bug, say what should happen, and paste the clip into chat.">
+<meta property="og:image" content="https://minirec.rippling.computer/img/demo.webp">
 <link rel="icon" href="/img/favicon.png">
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -18,9 +18,8 @@
 </nav>
 
 <section class="hero">
-  <img class="icon" src="/img/icon.png" alt="MiniRec icon">
-  <h1>Minimal screen clips to share</h1>
-  <p>Press <kbd>⇧⌘7</kbd>, drag over an area, and record. Press <kbd>⇧⌘7</kbd> again, and the clip is on your clipboard. Paste it to your agent or your team.</p>
+  <h1>Show the bug. <span>Talk it through.</span></h1>
+  <p>Record your screen and voice together on Mac. Point to what broke, say what you expected, then paste one clip into chat with your agent or team.</p>
   <a class="store" href="https://apps.apple.com/app/id6848519691">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.4 0 1.79.75 3.01.73 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.53 1.26-2.6-.03-.01-2.42-.93-2.45-3.72zM14.08 5.83c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.78-.97 2.83 1.02.08 2.07-.52 2.71-1.29z"/></svg>
     Download on the Mac App Store
@@ -28,18 +27,52 @@
   <div class="note">macOS 15 or later · Apple Silicon</div>
 </section>
 
-<div class="shot"><img src="/img/shot-3.webp" alt="A recording pasted into an agent chat"></div>
+<figure class="demo">
+  <figcaption>
+    <span>Example · 19 seconds</span>
+    <button type="button" hidden>Stop preview</button>
+    <a href="/img/demo.mp4"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5q7 7 0 14"/></svg>Play with sound</a>
+  </figcaption>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="/img/demo.webp">
+    <img src="/img/demo.gif" width="960" height="552" alt="A shopper changes a backpack from orange to blue. The quantity drops from two to one. They paste a narrated clip into chat and the agent agrees to keep the quantity when the color changes.">
+  </picture>
+  <video hidden controls playsinline preload="none" src="/img/demo.mp4" width="960" height="552" aria-label="Cart bug example with simulated narration and captions"></video>
+</figure>
+<script>
+  const preview = document.querySelector('.demo picture');
+  const video = document.querySelector('.demo video');
+  const stop = document.querySelector('.demo button');
+  const sound = document.querySelector('.demo a');
+  stop.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  stop.onclick = () => {
+    preview.querySelector('img').src = '/img/demo.webp';
+    stop.hidden = true;
+    sound.focus();
+  };
+  sound.onclick = event => {
+    if (!video.canPlayType('video/mp4') || event.metaKey || event.ctrlKey) return;
+    event.preventDefault();
+    preview.hidden = stop.hidden = sound.hidden = true;
+    video.hidden = false;
+    video.focus({ preventScroll: true });
+    video.scrollIntoView({ block: 'nearest' });
+    video.play().catch(() => {
+      preview.hidden = sound.hidden = false;
+      preview.querySelector('img').src = '/img/demo.webp';
+      video.hidden = true;
+      sound.onclick = null;
+    });
+  };
+</script>
 
 <section class="steps">
-  <div><b>One shortcut</b><span>No window, no editor, no library. MiniRec lives in the menu bar.</span></div>
-  <div><b>Small files</b><span>Hardware H.264, sized to the area you pick. Or a few JPEG frames, for agents that read only images.</span></div>
-  <div><b>Private</b><span>No account, no analytics, no network requests. Your clips stay on your Mac.</span></div>
+  <div><b>Select an area</b><span>Press <kbd>⇧⌘7</kbd> and drag around the part of your screen you want to share.</span></div>
+  <div><b>Explain as you go</b><span>Choose your microphone and click Record. You can include system sound, too.</span></div>
+  <div><b>Paste the clip</b><span>Press <kbd>⇧⌘7</kbd> again to stop. The MP4 is on your clipboard. Paste it with <kbd>⌘V</kbd>.</span></div>
 </section>
 
-<section class="gallery">
-  <img src="/img/shot-1.webp" alt="Drag over an area to select it">
-  <img src="/img/shot-2.webp" alt="A red frame shows what MiniRec records">
-</section>
+<p class="privacy">No account or analytics. Your recordings stay on your Mac until you share them.</p>
 
 <footer>
   <span>© 2026 Ian Hsiao</span>
