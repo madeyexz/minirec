@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "minirec.ianhsiao.me" }],
+      "destination": "https://minirec.rippling.computer/:path*",
+      "permanent": true
+    }
+  ]
+}
