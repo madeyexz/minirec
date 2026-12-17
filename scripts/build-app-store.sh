@@ -23,6 +23,8 @@ cp "$BIN" "$APP/Contents/MacOS/MiniRec"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+# Installed profiles are often private to their owner. App Store Connect refuses files only root can read.
+chmod 644 "$APP/Contents/embedded.provisionprofile"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "${BUILD_NUMBER:-$VERSION}" "$APP/Contents/Info.plist"
 
